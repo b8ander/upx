@@ -566,6 +566,25 @@ void PackPs1::pack(OutputFile *fo) {
     cconf.reset();
     cconf.conf_ucl.max_match = 65535;
     cconf.conf_lzma.max_num_probs = 1846 + (768 << 4); // ushort: ~28 KiB stack
+    if (ph.level == 10 && (M_IS_LZMA(ph.method) || opt->all_methods_use_lzma == 1)) {
+        // --best: lc=0 lp=2 is better for mips code and needs less stack, lc=3 lp=0
+        // is better for sound and graphics: try both. --crp-lzma-lc/lp override this.
+        static const byte lclp[2][2] = {{3, 0}, {0, 2}};
+        unsigned best_len = 0;
+        upx_compress_config_t best_conf = cconf;
+        for (const byte *p : lclp) {
+            unsigned c_len = obuf.getSize();
+            cconf.conf_lzma.lit_context_bits = p[0];
+            cconf.conf_lzma.lit_pos_bits = p[1];
+            int r = upx_compress(ibuf, ph.u_len, obuf, &c_len, nullptr, M_LZMA, ph.level, &cconf,
+                                 nullptr);
+            if (r == UPX_E_OK && (best_len == 0 || c_len < best_len)) {
+                best_len = c_len;
+                best_conf = cconf;
+            }
+        }
+        cconf = best_conf;
+    }
     compressWithFilters(&ft, sa_cnt, &cconf);
 
     if (overlap) {
