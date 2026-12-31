@@ -67,14 +67,17 @@ EXP_TAIL        0x0000000000000000        0x0
  EXP_TAIL       0x0000000000000000        0x0 tmp/mips.r3000-linux.elf-fold.o
                 0x0000000000000000                upx_mmap_and_fd
 
-NRV2E           0x0000000000000000      0x15c
- NRV2E          0x0000000000000000      0x15c tmp/mips.r3000-linux.elf-fold.o
+NRV2E           0x0000000000000000      0x158
+ NRV2E          0x0000000000000000      0x158 tmp/mips.r3000-linux.elf-fold.o
+                0x0000000000000008                L810
 
 NRV2D           0x0000000000000000      0x14c
  NRV2D          0x0000000000000000      0x14c tmp/mips.r3000-linux.elf-fold.o
+                0x0000000000000008                L820
 
 NRV2B           0x0000000000000000      0x130
  NRV2B          0x0000000000000000      0x130 tmp/mips.r3000-linux.elf-fold.o
+                0x0000000000000008                L830
 
 LZMA_DAISY      0x0000000000000000        0x8
  LZMA_DAISY     0x0000000000000000        0x8 tmp/mips.r3000-linux.elf-fold.o
@@ -82,11 +85,11 @@ LZMA_DAISY      0x0000000000000000        0x8
 LZMA_ELF00      0x0000000000000000       0xa8
  LZMA_ELF00     0x0000000000000000       0xa8 tmp/mips.r3000-linux.elf-fold.o
 
-LZMA_DEC10      0x0000000000000000      0xad8
- LZMA_DEC10     0x0000000000000000      0xad8 tmp/mips.r3000-linux.elf-fold.o
+LZMA_DEC10      0x0000000000000000      0xb14
+ LZMA_DEC10     0x0000000000000000      0xb14 tmp/mips.r3000-linux.elf-fold.o
 
-LZMA_DEC20      0x0000000000000000      0xad8
- LZMA_DEC20     0x0000000000000000      0xad8 tmp/mips.r3000-linux.elf-fold.o
+LZMA_DEC20      0x0000000000000000      0xb14
+ LZMA_DEC20     0x0000000000000000      0xb14 tmp/mips.r3000-linux.elf-fold.o
 
 LZMA_DEC30      0x0000000000000000        0x8
  LZMA_DEC30     0x0000000000000000        0x8 tmp/mips.r3000-linux.elf-fold.o
