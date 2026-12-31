@@ -359,11 +359,10 @@ tribool PackPs1::canPack() {
 //
 **************************************************************************/
 
-// cd-boot LZMA: true = folded: the LZMA decoder is NRV2B compressed in the
-// header and unpacked to the stack (cdb.entry.lzma.fold, lzma_cpr) like the
-// console loader; false = it runs uncompressed from the header, that needs a
-// decoder which is small enough for the 2048 bytes header
-static constexpr bool CDB_LZMA_FOLD = true;
+// cd-boot LZMA: false = the LZMA decoder runs uncompressed from the header,
+// true = folded: NRV2B compressed in the header and unpacked to the stack
+// (cdb.entry.lzma.fold, lzma_cpr) like the console loader
+static constexpr bool CDB_LZMA_FOLD = false;
 
 void PackPs1::buildLoader(const Filter *) {
     const char *method = nullptr;
@@ -411,6 +410,7 @@ void PackPs1::buildLoader(const Filter *) {
 
     if (lzmaFold && !buildPart2) {
         initLoader(EM_MIPS_RS3_LE, stub_mipsel_r3000_ps1, sizeof(stub_mipsel_r3000_ps1));
+        // LZMA_DEC10: hand compiled asm decoder
         addLoader("lzma.decode", "LZMA_DEC10", "lzma.init",
                   szMemset,
                   conExit, nullptr);

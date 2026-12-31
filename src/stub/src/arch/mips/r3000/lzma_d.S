@@ -146,11 +146,14 @@ __NR_cacheflush = 147+ __NR_Linux
 
 lzma_decode:  # fall into LZMA_DEC10 ("small") or LZMA_DEC20 ("fast")
 
+// lzma_d_as.S: lzma_d-mips3k.S, hand compiled by John F. Reiser. It is smaller and
+// faster than the C decoders and has the same interface.
+// The ps1 stub takes LZMA_DEC10, the linux stubs take LZMA_DEC20.
 section     LZMA_DEC10
-#include    "lzma_d_cs.S"
+#include    "lzma_d_as.S"
 
 section     LZMA_DEC20
-#include    "lzma_d_cf.S"
+#include    "lzma_d_as.S"
 
 section     LZMA_DEC30
         break  // FIXME

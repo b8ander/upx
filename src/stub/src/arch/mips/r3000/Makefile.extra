@@ -14,7 +14,7 @@ vpath %.c $(top_srcdir)/src/stub/src/c
 STUBS =
 include $(top_srcdir)/src/stub/src/c/Makevars-lzma.mk
 ifneq ($(UPX_LZMA_VERSION),)
-STUBS += lzma_d_cf.S lzma_d_cs.S
+STUBS += lzma_d_cf.S lzma_d_cs.S lzma_d_as.S
 endif
 
 default.targets = all
@@ -29,8 +29,8 @@ include $(top_srcdir)/src/stub/Makefile
 # // method-lzma
 # ************************************************************************/
 
-lzma_d_c%.S : tc_list = method-lzma mipsel.r3000-ps1 default
-lzma_d_c%.S : tc_bfdname = elf32-littlemips
+lzma_d_%.S : tc_list = method-lzma mipsel.r3000-ps1 default
+lzma_d_%.S : tc_bfdname = elf32-littlemips
 
 c := tc.method-lzma.gcc
 $c  = $(tc.mipsel.r3000-ps1.gcc)
@@ -87,6 +87,16 @@ lzma_d_c%.S : lzma_d_c.c
 
 lzma_d_cf.% : PP_FLAGS = -DFAST
 lzma_d_cs.% : PP_FLAGS = -DSMALL
+
+# hand compiled; the code gets moved: no relocations but pc-relative ones
+lzma_d_as.S : lzma_d-mips3k.S
+	(echo '.section .text.LzmaDecode,"ax",@progbits'; cat $<) > tmp/$T-1.S
+	$(call tc,gcc) -c tmp/$T-1.S -o tmp/$T.o
+	@$(call tc,objdump) -r tmp/$T.o | awk '/^RELOCATION RECORDS FOR/{t=/\[\.text/} \
+	  t && /R_MIPS/ && !/R_MIPS_PC16/{print "ERROR: not pc-relative: " $$0; bad=1} END{exit bad}'
+	$(call tc,objcopy) -O binary --only-section .text.LzmaDecode tmp/$T.o tmp/$T.out
+	$(call tc,objdump) -b binary -m mips:3000 -D tmp/$T.out | $(RTRIM) > tmp/$T.out.disasm
+	$(call tc,bin2h) --mode=gas-le32 tmp/$T.out $@
 
 
 # /***********************************************************************
