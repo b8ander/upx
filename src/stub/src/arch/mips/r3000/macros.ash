@@ -26,7 +26,7 @@
 ;  http://www.oberhumer.com/opensource/ucl/
 ;
 ;  Jens Medoch
-;  <jssg@users.sourceforge.net>
+;  <375371103+b8ander@users.noreply.github.com>
 ;
  */
 

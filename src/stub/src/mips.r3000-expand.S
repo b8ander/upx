@@ -194,7 +194,7 @@ upx_mmap_and_fd: .globl upx_mmap_and_fd
 #define bits a6
 #define disp a7
 
-    UCL_init 32,1,0  // 32 bits (not 8), UCL_SMALL, !UCL_FAST
+    UCL_init 32,2,0  // 32 bits (not 8), UCL_SMALL, !UCL_FAST
     decomp_done = eof_n2e
   section NRV2E
     li at,M_NRV2E_LE32; bne at,meth,not_nrv2e

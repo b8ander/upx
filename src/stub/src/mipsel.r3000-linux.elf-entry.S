@@ -163,7 +163,7 @@ decompressor:  # (uchar const *lxsrc, size_t lxsrclen, uchar *lxdst, u32 &lxdstl
         sw lxdst,(lxdstlen)  // original lxdst in &lxdstlen
 
 // macro sets parameters to choose code style
-        UCL_init    32,1,0  // 32 bits (not 8), UCL_SMALL, !UCL_FAST
+        UCL_init    32,2,0  // 32 bits (not 8), UCL_SMALL, !UCL_FAST
         decomp_done = eof_n2b  // label name
 // macro to expand
 #include "arch/mips/r3000/nrv2b_d.ash"

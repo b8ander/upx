@@ -26,7 +26,7 @@
 ;  http://www.oberhumer.com/opensource/ucl/
 ;
 ;  Jens Medoch
-;  <jssg@users.sourceforge.net>
+;  <375371103+b8ander@users.noreply.github.com>
 ;
  */
 
@@ -41,16 +41,17 @@
 .macro  nrv2b done
 
             local   n2b_1, n2b_2, n2b_3
-            local   n2b_4, n2b_5, n2b_6
+            local   n2b_4, n2b_5, n2b_ret
 
-            init
+            init    n2b_ret
 n2b_1:
             GETBIT
+n2b_ret:
             li      m_off,1
             beqz    var,n2b_2
             lbu     var,0(src_ilen)
-            addiu   src_ilen,1
             addiu   dst,1
+            addiu   src_ilen,1
             b       n2b_1
             sb      var,-1(dst)
 n2b_2:
@@ -61,7 +62,7 @@ n2b_2:
 .endif  // DEBUG_NRV }
             GETBIT
             sll     m_off,1
-        .if (UCL_SMALL == 1)
+        .if (UCL_SMALL == 2)
             GETBIT
             addu    m_off,var
         .else
@@ -70,47 +71,41 @@ n2b_2:
         .endif
             beqz    var,n2b_2
             li      var,2
-            bne     m_off,var,n2b_3
+            beq     m_off,var,n2b_3
             addiu   m_off,-3
-            b       n2b_4
-            move    m_off,last_m_off
-n2b_3:
             lbu     var,0(src_ilen)
             sll     m_off,8
             addu    m_off,var
             addiu   m_off,1
             beqz    m_off,\done
             addiu   src_ilen,1
-        .if (UCL_SMALL == 0)
             move    last_m_off,m_off
-        .endif
-n2b_4:
+n2b_3:
             GETBIT
-        .if (UCL_SMALL == 1)
-            move    last_m_off,m_off
-        .endif
+            move    m_off,last_m_off
             move    m_len,var
             GETBIT
             sll     m_len,1
             addu    m_len,var
-            bnez    m_len,n2b_6
+            bnez    m_len,n2b_5
             addiu   m_len,2-4
             li      m_len,1
-n2b_5:
+n2b_4:
             GETBIT
             sll     m_len,1
-        .if (UCL_SMALL == 1)
+        .if (UCL_SMALL == 2)
             GETBIT
             addu    m_len,var
         .else
             addu    m_len,var
             GETBIT
         .endif
-            beqz    var,n2b_5
-n2b_6:
+            beqz    var,n2b_4
+n2b_5:
             sltiu   var,m_off,0x0D01
             addiu   m_len,4
             subu    m_len,var
-            uclmcpy n2b_1
+            UCLMCPY n2b_1
+            B_LOOP  n2b_1
 
 .endm

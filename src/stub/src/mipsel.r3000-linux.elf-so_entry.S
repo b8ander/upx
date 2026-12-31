@@ -305,7 +305,7 @@ f_decompress:
 #define NO_SYNC_CACHE 1
 
 // macro sets parameters to choose code style
-        UCL_init    32,1,0  // 32 bits (not 8), UCL_SMALL, !UCL_FAST
+        UCL_init    32,2,0  // 32 bits (not 8), UCL_SMALL, !UCL_FAST
         decomp_done = eof_n2b  // label name
 #include "arch/mips/r3000/nrv2b_d.ash"
         build nrv2b, full

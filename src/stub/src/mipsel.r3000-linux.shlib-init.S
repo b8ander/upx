@@ -210,7 +210,7 @@ decompressor:  // (uchar const *lxsrc, size_t lxsrclen, uchar *lxdst, u32 &lxdst
 #define ldst    lxdstlen
 #define meth     a4
 
-        UCL_init    32,1,0
+        UCL_init    32,2,0
         decomp_done = eof
 #include "arch/mips/r3000/nrv2e_d.ash"
   section NRV2E

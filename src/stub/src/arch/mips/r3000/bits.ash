@@ -26,7 +26,7 @@
 ;  http://www.oberhumer.com/opensource/ucl/
 ;
 ;  Jens Medoch
-;  <jssg@users.sourceforge.net>
+;  <375371103+b8ander@users.noreply.github.com>
 ;
  */
 
@@ -34,74 +34,79 @@
 #ifndef _MR3K_STD_CONF_
 #define _MR3K_STD_CONF_ 1
 
-#define  JOHN       1
-#define  ALT_SMALL  1
-
 
 ;//////////////////////////////////////
 ;// register defines
 ;//////////////////////////////////////
 
 #if defined(PS1)  /*{*/
+
+#define pXhdr       s0
+#define pc          a0
+#define cnt         a2
+
 #define tmp         at
 
 #define dst         t0
 #define src         a1
-
-#define pc          a0
-#define cnt         a2
-
 #define src_ilen    src
-#define bb          t1
-#define ilen        t2
-#define last_m_off  t3
-#define m_len       t4
-#define bc          t5
+//#define ilen        src
 
-#define var         t6
-#define m_off       t7
-#define m_pos       t7
+#define var         t1
+
+#define bb          t2
+#define bc          t3
+#define last_m_off  t4
+#define m_len       t5
+
+#define m_off       t6
+#define m_pos       a3
 
 #elif defined(_TARGET_LINUX_)  /*}{*/
+
+#define pc          v1
+
 #define tmp         at
 
 /* decompress(src, src_len, dst, &dst_len, method); */
 #define src         a0
 #define dst         a2
-
 #define src_ilen    src
+//#define ilen        src
+
+#define var         t0
+
 #define bb          t1
-#define ilen        t2
+#define bc          t2
 #define last_m_off  t3
 #define m_len       t4
-#define bc          t5
 
-#define var         t6
-#define m_off       t7
-#define m_pos       t7
+#define m_off       t5
+#define m_pos       t6
 
 #else  /*}{*/
 
 .print "\nwarning redefined src / dst\n"
 
+#define pc          a3
+#define cnt         a2
+
 #define tmp         v1
 
 #define src         a0
 #define dst         a1
-
-#define pc          v0
-#define cnt         a2
-
 #define src_ilen    src
+//#define ilen        src
+
+#define var         t0
+
 #define bb          t1
-#define ilen        t2
+#define bc          t2
 #define last_m_off  t3
 #define m_len       t4
-#define bc          t5
 
-#define var         t6
-#define m_off       t7
-#define m_pos       t7
+#define m_off       t5
+#define m_pos       t6
 
 #endif  /*}*/
 
@@ -115,36 +120,38 @@ LEN_ROV= 0x100000
 #define prov   s3
 .endif  //} DEBUG_NRV
 
+
 ;//////////////////////////////////////
-;// init bitaccess
+;// UCL init configuration
 ;//////////////////////////////////////
 
 .macro  UCL_init    bsz,opt,fmcpy
+
+            .if ((\bsz != 32) && (\bsz != 8))
+                .error "UCL_init: bit buffer size must be 8 or 32"
+            .else
+            .if ((\opt < 0) || (\opt > 2))
+                // 0 = full unroll, 1 = smaller ver, 2 = smallest ver
+                .error "UCL_init: small level must be 0, 1 or 2"
+            .endif
+            .endif
+
+            PRINT ("\bsz bit, small = \opt, fast memcpy = \fmcpy")
 
             UCL_NRV_BB = \bsz
             UCL_SMALL = \opt
             UCL_FAST = \fmcpy
 
-            .if ((\bsz != 32) && (\bsz != 8))
-                .error "UCL_NRV_BB must be 8 or 32 and not \bsz")
-            .else
-                .if (PS1 == 1)
-                     PRINT ("R3000 code")
-                .else
-                     PRINT ("R5900 code")
-                .endif
-                PRINT ("\bsz bit, small = \opt, fast memcpy = \fmcpy")
-            .endif
 .endm
 
 
 ;//////////////////////////////////////
-;// init decompressor
+;// init for all nrv2 variants
 ;//////////////////////////////////////
 
-.macro  init
+.macro  init    ret
 
-init_sz = .
+            local   n0
 
 .if DEBUG_NRV  //{ initialize the data pointers
         PUSH4 s0,s1,s2,s3
@@ -156,30 +163,31 @@ init_sz = .
         move sp,prov
 .endif  // DEBUG_NRV
 
-.if (JOHN == 0)
-            move    bc,zero
-
-.else   //  John's method
-
-    .if (UCL_SMALL == 1)
-        .if (ALT_SMALL == 1)
-            lui     bc,1 << (31 - 16)
-            move    bb,bc
-        .else
-            move    bc,zero
+    .if (UCL_SMALL == 2)
+        .ifb ret
+        /*
+        // calc a ret adr for the first call to GETBIT.sub
+        // and save this in "pc" reg. "pc" is used after uclmcpy
+        // and saves 2 branches per loop and need 1 inst.
+        */
+            .error "init: need return address for pc"
         .endif
-    .else
-            lui     bc,1 << (31 - 16)
-            move    bb,bc
     .endif
-
-.endif
+            // first instruction: must not be a branch, it can be in a delay slot
+            // (method check in mips.r3000-expand.S)
+            lui     bc,1 << (31 - 16)
+    .if (UCL_SMALL == 2)
+            bal     n0
+    .endif
+            move    bb,bc
+    n0:
             li      last_m_off,1
     .if (src != src_ilen)
             move    src_ilen,src
     .endif
-
-init_sz = . - init_sz
+    .if (UCL_SMALL == 2)
+            addiu   pc,ra,(\ret - n0)
+    .endif
 
 .endm
 
@@ -187,97 +195,6 @@ init_sz = . - init_sz
 ;//////////////////////////////////////
 ;// getbit macro
 ;//////////////////////////////////////
-
-.macro  ADDBITS
-
-.if (JOHN == 0)
-    .if (UCL_SMALL == 1)
-            addiu   bc, -1
-            bltz    bc, 2b
-    .else
-            bgtz    bc, 2f
-            addiu   bc, -1
-    .endif
-
-.else   //  John's method
-
-    .if (UCL_SMALL == 1)
-        .if (ALT_SMALL == 1)
-            beq     bc,bb,2b  # detect flag bit [empty]
-        .else
-            addiu   bc,-1
-            bltz    bc,2b
-        .endif
-    .else
-            srl     var,bb,31  # var= most significant bit of bb
-            bne     bc,bb,2f  # detect flag bit [empty]
-            sll     bb,1
-    .endif
-.endif
-
-.endm
-
-.macro  ADDBITS_DONE
-
-.if (JOHN == 0)
-            srlv    var,bb,bc
-    .if (UCL_SMALL == 1)
-            jr      ra
-    .endif
-            andi    var,0x0001
-
-.else   //  John's method
-
-    .if (UCL_SMALL == 1)
-        .if (ALT_SMALL == 1)
-            srl     var,bb,31  # var= most significant bit of bb
-            jr      ra
-            sll     bb,1
-        .else
-            srlv    var,bb,bc
-            jr      ra
-            andi    var,0x0001
-        .endif
-    .else
-        .if (UCL_NRV_BB == 8)
-            sll     bb,1
-            addiu   bb,1  # the flag bit
-            srl     var,bb,8  # var= most significant bit of bb
-            sll     bb,24  # left-justify in register
-        .else
-            srl     var,bb,31  # var= most significant bit of bb
-            sll     bb,1
-            addiu   bb,1
-        .endif
-    .endif
-
-.endif
-
-.endm
-
-.macro  FILLBYTES_8
-
-.if (JOHN == 0)
-            li      bc,7
-
-.else // John's method
-
-    .if ((ALT_SMALL == 0) && (UCL_SMALL == 1))
-            li      bc,8
-    .endif
-.endif
-            lbu     bb,0(src_ilen)
-            addiu   src_ilen,1
-
-.if (JOHN != 0)
-    .if ((ALT_SMALL == 1) && (UCL_SMALL == 1))
-            sll     bb,1
-            addiu   bb,1    # the flag bit
-            sll     bb,24-1 # left-justify in register
-    .endif
-.endif
-
-.endm
 
 #if defined(__MIPSEB__)
 # define LOAD_F   lwl
@@ -293,7 +210,7 @@ init_sz = . - init_sz
 #  error "MIPS, but neither __MIPSEB__, nor __MIPSEL__???"
 #endif
 
-.macro  TO_LE32    reg
+.macro  TO_LE32 reg
 
 #if defined(__MIPSEB__)
             .if ((\reg == var) || (\reg == tmp))
@@ -312,34 +229,40 @@ init_sz = . - init_sz
 
 .endm
 
+.macro  FILLBYTES_8
+
+            lbu     bb,0(src_ilen)
+            addiu   src_ilen,1
+
+.endm
+
 .macro  FILLBYTES_32
 
-.if (JOHN == 0)
-    .if (UCL_SMALL == 1)
-            li      bc,32
-    .else
-            li      bc,31
-    .endif
-
-.else // John's method
-
-    .if ((ALT_SMALL == 0) && (UCL_SMALL == 1))
-            li      bc,32
-    .endif
-.endif
             LOAD_F  bb,0(src_ilen)
             LOAD_R  bb,3(src_ilen)
             TO_LE32 bb
             addiu   src_ilen,4
 
-.if (JOHN != 0)
-    .if ((ALT_SMALL == 1) && (UCL_SMALL == 1))
-            srl     var,bb,31  # var= most significant bit of bb
+.endm
+
+.macro  FILLBITS_DONE
+
+    .if (UCL_NRV_BB == 8)
             sll     bb,1
+            addiu   bb,1        # the flag bit
+            srl     var,bb,8    # var= most significant bit of bb
+    .if (UCL_SMALL >= 1)
             jr      ra
+    .endif
+            sll     bb,24       # left-justify in register
+    .else
+            srl     var,bb,31   # var= most significant bit of bb
+            sll     bb,1
+    .if (UCL_SMALL >= 1)
+            jr      ra
+    .endif
             addiu   bb,1
     .endif
-.endif
 
 .endm
 
@@ -350,102 +273,130 @@ init_sz = . - init_sz
     .else // (UCL_NRV_BB == 32)
             FILLBYTES_32
     .endif
+            FILLBITS_DONE
+
+.endm
+
+.macro  ADDBITS
+
+    .if (UCL_SMALL == 2)
+            beq     bc,bb,1f    # detect flag bit [empty]
+            srl     var,bb,31   # var= most significant bit of bb
+            jr      ra
+            sll     bb,1
+    .else
+    .if (UCL_SMALL == 1)
+            bne     bc,bb,3f    # detect flag bit [empty]
+            srl     var,bb,31   # var= most significant bit of bb
+            C_GBIT
+        3:
+            sll     bb,1
+     .else   // (UCL_SMALL == 0) full unroll
+            srl     var,bb,31   # var= most significant bit of bb
+            bne     bc,bb,2f    # detect flag bit [empty]
+            sll     bb,1
+    .endif
+    .endif
 
 .endm
 
 .macro  GBIT    label
 
-    .if (UCL_SMALL == 1)
-        2:
-            FILLBITS
-        .ifnb label
+    .ifnb label
         \label:
-        .else
+    .endif
+        0:
+    .if ((UCL_SMALL == 2) && (UCL_NRV_BB == 8))
+            bne     bc,bb,1f    # detect flag bit [empty]
+            srl     var,bb,31   # var= most significant bit of bb
+            FILLBYTES_8
+            sll     bb,1
+            addiu   bb,1        # the flag bit
+            sll     bb,23       # left-justify in register
+            srl     var,bb,31
         1:
-        .endif
-            ADDBITS
-            ADDBITS_DONE
+            jr      ra
+            sll     bb,1
     .else
+    .if (UCL_SMALL != 1)
             ADDBITS
+        1:
+    .endif
             FILLBITS
-    .if (JOHN == 1)
-            ADDBITS_DONE
-        2:
-    .else
-        2:
-            ADDBITS_DONE
     .endif
-    .endif
+        2:
 
 .endm
 
+.macro  C_GBIT
 
-;//////////////////////////////////////
-;// getbit call macro for SMALL version
-;//////////////////////////////////////
-
-.macro      GETBIT  flag
-
-    .if (UCL_SMALL == 1)
         .if (WITHOUT_SUB == 1)
             t = gb_e
         .else
-            t = 1f
+            t = 0f
         .endif
-        .ifb   flag
             bal     t         // gb_sub
+.endm
 
-        .else // we have a delay slot to fill
 
-            .if (JOHN == 0)
-                bal     t + 4    // gb_sub + 4
-                addiu   bc,-1
 
-            .else   //  John's method
 
-            .if (ALT_SMALL == 0)
-                bal     t + 4    // gb_sub + 4
-                addiu   bc,-1    // fill delay slot
-            .else
-                bal     t        // gb_sub
-                nop
-            .endif
-            .endif
-        .endif
+;//////////////////////////////////////
+;// getbit expand macro
+;//////////////////////////////////////
 
-    .else // UCL_SMALL == 0
+.macro  GETBIT
 
+    .if (UCL_SMALL == 2)
+        C_GBIT
+    .else
+    .if (UCL_SMALL == 1)
+        ADDBITS
+    .else   // UCL_SMALL == 0
         GBIT
+    .endif
     .endif
 
 .endm
 
 
 ;//////////////////////////////////////
-;// getbit call macro for SMALL version
+;// build config macro
 ;//////////////////////////////////////
 
 .macro  build   type, option, label
 
 .ifc "\option", "full"
+
     .ifnb label
-\label:
+            .globl \label
+            \label:
     .endif
             \type   decomp_done
-    .if (UCL_SMALL == 1)
+    .if (UCL_SMALL >= 1)
             GBIT
     .endif
+
 .else
+
 .ifc "\option", "sub_only"
+
     .ifnb label
             .global \label
             GBIT    \label
     .else
             GBIT
     .endif
+
 .else
+
     .ifc "\option", "without_sub"
-        .if (UCL_SMALL == 1)
+        .if (UCL_SMALL == 2)
+            // B_LOOP falls through into the GBIT subroutine: the section
+            // built with "sub_only" must directly follow this one
+            PRINT ("[NOTE] \type without_sub: put the sub_only section right after it")
+        .endif
+        .if (UCL_SMALL >= 1)
             PRINT ("[WARNING] building \type with UCL_SMALL = 1 without subroutine")
             WITHOUT_SUB = 1
             \type   decomp_done
@@ -456,6 +407,7 @@ init_sz = . - init_sz
     .else
         .error "use \"full\", \"sub_only\" or \"without_sub\" for build"
     .endif
+
 .endif
 .endif
 
@@ -463,42 +415,35 @@ init_sz = . - init_sz
 
 
 ;//////////////////////////////////////
-;// ucl memcpy
+;// ucl memcpy / tail
 ;//////////////////////////////////////
 
-.macro  gen_ret ret
+.macro  B_LOOP ret
 
+    .if (UCL_SMALL == 2)
+
+            move    ra,pc
+
+    .else
     .if (UCL_SMALL == 1)
-        .if (WITHOUT_SUB == 1)
-            t = gb_e
-        .else
-            t = 1f
-        .endif
-        .if (1 == 1)
+
             b       \ret
             nop
-        .else               // works on real hdw, almost fail on sim
-            bal     t
-            addiu   ra, (\ret + 4) - (. + 4)
-        .endif
 
-    .else // UCL_SMALL == 0
+    .else   // UCL_SMALL == 0
 
-        .if (JOHN == 0)
-            b       \ret
-            nop
-        .else
             b       \ret + 4
-            srl     var,bb,31  # var = most significant bit of bb
-        .endif
-    .endif
+            srl     var,bb,31   # var = most significant bit of bb
+
+   .endif
+   .endif
 
 .endm
 
-.macro  uclmcpy ret
+.macro  UCLMCPY ret
 
-            local   wordchk, prepbcpy
-            local   bcopy, skip
+            local   wchk, pbcpy
+            local   bcpy
 
 .if DEBUG_NRV  //{ store the params to memcpy
     beq prov,hi_rov,0f
@@ -512,35 +457,36 @@ init_sz = . - init_sz
 .endif  // DEBUG_NRV }
 .if (UCL_FAST == 1)
             slti    var,m_off,4
-            bnez    var,prepbcpy
+            bnez    var,pbcpy
             subu    m_pos,dst,m_off
-    wordchk:
+    wchk:
             slti    var,m_len,4
-            bnez    var,skip
+            bnez    var,pbcpy
             LOAD_F  var,0(m_pos)
             LOAD_R  var,3(m_pos)
             addiu   m_len,-4
             STORE_F var,0(dst)
             STORE_R var,3(dst)
             addiu   m_pos,4
-            bnez    m_len,wordchk
+            bnez    m_len,wchk
             addiu   dst,4
-            gen_ret \ret
-    prepbcpy:
+            b       \ret
+    pbcpy:
+            addu    tmp,dst,m_len
 .else
             subu    m_pos,dst,m_off
+            addu    tmp,dst,m_len
 .endif
-    bcopy:
-            lbu     var,0(m_pos)
-    skip:
-            addiu   m_len,-1
+    bcpy:
             addiu   m_pos,1
             addiu   dst,1
-            bnez    m_len,bcopy
+            lbu     var,-1(m_pos)
+            bne     tmp,dst,bcpy
             sb      var,-1(dst)
-            gen_ret \ret
 
 .endm
 
 
 #endif  //_MR3K_STD_CONF_
+
+/* vim:set ts=8 sw=8 et: */
