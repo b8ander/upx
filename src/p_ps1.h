@@ -26,7 +26,7 @@
    <markus@oberhumer.com>               <ezerotven+github@gmail.com>
 
    Jens Medoch
-   <jssg@users.sourceforge.net>
+   <375371103+b8ander@users.noreply.github.com>
  */
 
 #pragma once
@@ -40,7 +40,7 @@ class PackPs1 final : public Packer {
 
 public:
     explicit PackPs1(InputFile *f);
-    virtual int getVersion() const override { return 13; }
+    virtual int getVersion() const override { return 14; }
     virtual int getFormat() const override { return UPX_F_PS1_EXE; }
     virtual const char *getName() const override { return "ps1/exe"; }
     virtual const char *getFullName(const Options *) const override { return "mipsel.r3000-ps1"; }
@@ -54,9 +54,10 @@ public:
     virtual tribool canUnpack() override;
 
 protected:
-    void putBkupHeader(const byte *src, byte *dst, unsigned *len);
+    void putBkupHeader(byte *dst, unsigned *len, OutputFile *fo);
     bool getBkupHeader(byte *src, byte *dst);
     bool readBkupHeader();
+    bool readBkupHeaderV13(); // format 13 (UPX up to 5.x), for unpacking
     virtual void buildLoader(const Filter *ft) override;
     bool findBssSection();
     virtual Linker *newLinker() const override;
@@ -83,8 +84,8 @@ protected:
         LE32 is_ptr, is_len;
         // saved regs on execution
         LE32 sp, fp, gp0, ra, k0;
-        // origin Jap/USA/Europe
-        byte origin[60];
+        // origin Jap/USA/Eur
+        byte origin[58];
         // backup of the original header (epc - is_len)
         // id & the upx header ...
     };
@@ -92,14 +93,12 @@ protected:
     // for unpack
     struct alignas(1) ps1_exe_hb_t {
         LE32 ih_bkup[10];
-        // plus checksum for the backup
-        LE32 ih_csum;
     };
 
     struct alignas(1) ps1_exe_chb_t {
         byte id;
         byte len;
-        LE16 ih_csum;
+        byte ih_csum;
         byte ih_bkup;
     };
 
@@ -109,12 +108,13 @@ protected:
     };
 
     ps1_exe_t ih = {}, oh = {};
-    ps1_exe_hb_t bh = {};
+    ps1_exe_hb_t hb = {};
 
     bool isCon = false;
     bool is32Bit = false;
     bool buildPart2 = false;
     bool foundBss = false;
+    bool useBss = false;
     unsigned ram_size = 0;
     unsigned sa_cnt = 0, overlap = 0;
     unsigned sz_lunc = 0, sz_lcpr = 0;

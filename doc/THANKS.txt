@@ -43,7 +43,7 @@ Ice
   for debugging the PE headersize problem down
 Jeffrey H. Johnson <johnsonjh.dev@gmail.com>
   for the cpm86/cmd format
-Jens Medoch <jssg@users.sourceforge.net>
+Jens Medoch <375371103+b8ander@users.noreply.github.com>
   for the ps1/exe format
 Joergen Ibsen <jibz@hotmail.com> and d'b
   for the relocation & address optimization ideas
