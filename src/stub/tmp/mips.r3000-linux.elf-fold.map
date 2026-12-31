@@ -85,11 +85,11 @@ LZMA_DAISY      0x0000000000000000        0x8
 LZMA_ELF00      0x0000000000000000       0xa8
  LZMA_ELF00     0x0000000000000000       0xa8 tmp/mips.r3000-linux.elf-fold.o
 
-LZMA_DEC10      0x0000000000000000      0xb14
- LZMA_DEC10     0x0000000000000000      0xb14 tmp/mips.r3000-linux.elf-fold.o
+LZMA_DEC10      0x0000000000000000      0x50c
+ LZMA_DEC10     0x0000000000000000      0x50c tmp/mips.r3000-linux.elf-fold.o
 
-LZMA_DEC20      0x0000000000000000      0xb14
- LZMA_DEC20     0x0000000000000000      0xb14 tmp/mips.r3000-linux.elf-fold.o
+LZMA_DEC20      0x0000000000000000      0x50c
+ LZMA_DEC20     0x0000000000000000      0x50c tmp/mips.r3000-linux.elf-fold.o
 
 LZMA_DEC30      0x0000000000000000        0x8
  LZMA_DEC30     0x0000000000000000        0x8 tmp/mips.r3000-linux.elf-fold.o

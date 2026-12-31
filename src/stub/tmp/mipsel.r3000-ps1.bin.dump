@@ -41,10 +41,10 @@ Idx Name          Size      VMA       LMA       File off  Algn  Flags
  36 lzma.decode   0  0  0  0ef4  2**0  CONTENTS
  37 lzma.init     058  0  0  0ef4  2**0  CONTENTS
  38 LZMA_ELF00    0a8  0  0  0f4c  2**0  CONTENTS
- 39 LZMA_DEC10    0b14  0  0  0ff4  2**0  CONTENTS
- 40 LZMA_DEC20    0b14  0  0  01b08  2**0  CONTENTS
- 41 LZMA_DEC30    08  0  0  0261c  2**0  CONTENTS
- 42 UPX1HEAD      020  0  0  02624  2**0  CONTENTS
+ 39 LZMA_DEC10    050c  0  0  0ff4  2**0  CONTENTS
+ 40 LZMA_DEC20    050c  0  0  01500  2**0  CONTENTS
+ 41 LZMA_DEC30    08  0  0  01a0c  2**0  CONTENTS
+ 42 UPX1HEAD      020  0  0  01a14  2**0  CONTENTS
 SYMBOL TABLE:
 00000000 l    d  nrv.done 0 nrv.done
 00000000 l    d  lzma.decode 0 lzma.decode
