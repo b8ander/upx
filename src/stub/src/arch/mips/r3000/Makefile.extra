@@ -48,14 +48,15 @@ $c += -fno-schedule-insns
 $c += -fno-schedule-insns2
 else ifneq ($(findstring -gcc-4.1.1,$(firstword $($c))),)
 $c += -mtune=r4000
-$c += -fno-regmove
-$c += -fno-sched-spec
+$c += -fno-argument-alias
+$c += -fno-branch-count-reg
+$c += -fno-cse-skip-blocks
+$c += -fno-guess-branch-probability
+$c += -fno-ivopts
+$c += -floop-optimize2
 $c += -fno-schedule-insns
 $c += -fno-schedule-insns2
-$c += -fno-guess-branch-probability
-$c += -fmodulo-sched
-$c += -floop-optimize2
-$c += -ffixed-30
+$c += -fno-tree-sink
 else ifneq ($(findstring -gcc-4.2.0,$(firstword $($c))),)
 # gcc-4.2.0-20060826.tar.bz2 snapshot
 $c += -fno-wrapv

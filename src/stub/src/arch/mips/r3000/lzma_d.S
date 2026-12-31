@@ -27,7 +27,7 @@
    <markus@oberhumer.com>               <ezerotven+github@gmail.com>
 
    John F. Reiser                       Jens Medoch
-   <jreiser@users.sourceforge.net>      <jssg@users.sourceforge.net>
+   <jreiser@users.sourceforge.net>      <375371103+b8ander@users.noreply.github.com>
  */
 
 #include "macros.ash"
