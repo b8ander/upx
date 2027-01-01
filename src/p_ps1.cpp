@@ -627,8 +627,8 @@ void PackPs1::pack(OutputFile *fo) {
 
     if (useBss) {
         unsigned wrkmem = bss_end - ldr_sz;
-        linker->defineSymbol("wrkmem", M_IS_LZMA(ph.method) ?
-                             (wrkmem - 160 - getDecompressorWrkmemSize()) : (wrkmem - 16));
+        // LZMA: the stub reserves the work memory itself (lzma.init)
+        linker->defineSymbol("wrkmem", wrkmem - (M_IS_LZMA(ph.method) ? 160 : 16));
     }
 
     unsigned sec_pad = 0, sz_cbh = 0;
